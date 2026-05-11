@@ -1,17 +1,25 @@
 fn compile() -> String {
-    let dst = cmake::Config::new("draco")
-        .define("CMAKE_BUILD_TYPE", "Release")
+    let mut cfg = cmake::Config::new("draco");
+    cfg.define("CMAKE_BUILD_TYPE", "Release")
         .define("DRACO_POINT_CLOUD_COMPRESSION", "ON")
         .define("DRACO_MESH_COMPRESSION", "ON")
         .define("CMAKE_POSITION_INDEPENDENT_CODE", "ON")
-        .define("BUILD_SHARED_LIBS", "OFF")
-        // .define("CMAKE_CXX_FLAGS", "-D_GLIBCXX_USE_CXX11_ABI=1")
-        .cxxflag("-fPIC")
-        // silent all build noise from the upstream draco library
-        .cxxflag("-w")
-        .cxxflag("-Wno-everything")
-        .build();
+        .define("BUILD_SHARED_LIBS", "OFF");
+    // .define("CMAKE_CXX_FLAGS", "-D_GLIBCXX_USE_CXX11_ABI=1")
 
+    let is_msvc = std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc");
+
+    if is_msvc {
+        // MSVC equivalent: /w disables all warnings
+        cfg.cxxflag("/w");
+    } else {
+        cfg.cxxflag("-fPIC");
+        // silence all build noise from the upstream draco library
+        cfg.cxxflag("-w");
+        cfg.cxxflag("-Wno-everything");
+    }
+
+    let dst = cfg.build();
     dst.display().to_string()
 }
 
